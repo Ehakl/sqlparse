@@ -527,3 +527,22 @@ def test_max_recursion(limit_recursion):
 ])
 def test_format_malformed_input_does_not_crash(sql, options):
     assert isinstance(sqlparse.format(sql, **options), str)
+
+
+@pytest.mark.parametrize('modifier', ['MATERIALIZED', 'not materialized'])
+@pytest.mark.parametrize('statement', ['SELECT * FROM t', 'DELETE FROM x'])
+def test_materialized_cte(modifier, statement):
+    definition = f't AS {modifier} (SELECT 1)'
+    query = f'WITH {definition} {statement}'
+    parsed = sqlparse.parse(query)[0]
+    assert parsed.get_type() == statement.split()[0]
+    assert isinstance(parsed.tokens[2], sql.Identifier)
+    assert str(parsed.tokens[2]) == definition
+
+
+def test_multiple_materialized_ctes():
+    query = ('WITH a AS MATERIALIZED (SELECT 1), '
+             'b AS NOT MATERIALIZED (SELECT * FROM a) SELECT * FROM b')
+    parsed = sqlparse.parse(query)[0]
+    assert isinstance(parsed.tokens[2], sql.IdentifierList)
+    assert parsed.get_type() == 'SELECT'

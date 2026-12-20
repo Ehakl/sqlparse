@@ -207,6 +207,14 @@ def group_as(tlist):
         return not imt(token, t=ttypes) and token is not None
 
     def post(tlist, pidx, tidx, nidx):
+        # Keep the subquery in the CTE identifier for AS [NOT] MATERIALIZED.
+        idx, token = nidx, tlist[nidx]
+        if token.match(T.Keyword, 'NOT'):
+            idx, token = tlist.token_next(idx)
+        if token and token.match(T.Keyword, 'MATERIALIZED'):
+            idx, token = tlist.token_next(idx)
+            if isinstance(token, sql.Parenthesis):
+                return pidx, idx
         return pidx, nidx
 
     _group(tlist, sql.Identifier, match, valid_prev, valid_next, post)
